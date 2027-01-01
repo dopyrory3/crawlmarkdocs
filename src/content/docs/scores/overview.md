@@ -34,4 +34,6 @@ Stance is derived from the ratio of blocked to total known AI agents found in ro
 | `BLOCKING` | ≥ 75% of known agents are blocked |
 | `OPEN` | ≤ 25% of known agents are blocked |
 | `MIXED` | Between 25% and 75% blocked |
-| `UNKNOWN` | No agent-specific rules found at all |
+| `UNKNOWN` | No usable robots.txt: it is missing, could not be fetched, or contains no recognisable directives |
+
+A valid robots.txt that names none of the tracked agents and has no `User-agent: *` rule blocking the whole site gives `OPEN`, not `UNKNOWN`, because agents without a matching rule are treated as allowed.

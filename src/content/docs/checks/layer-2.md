@@ -13,7 +13,7 @@ Layer 2 checks whether AI agents can extract meaningful content from the raw HTM
 
 **Possible statuses:** `pass` / `warn` / `fail`
 
-Fetches the root URL simulating a browser navigation (full `Accept`, `Sec-Fetch-*`, `Accept-Language` headers). Fails on HTTP errors or network failures. Warns if fewer than 50 words of body text are found.
+Fetches the root URL simulating a browser navigation (full `Accept`, `Sec-Fetch-*`, `Accept-Language` headers). Fails on HTTP errors or network failures. Warns if 50 or fewer words of body text are found.
 
 **Why it matters:** Most AI crawlers do not execute JavaScript. A page that returns an empty `<div id="root"></div>` to a plain GET is effectively invisible to them, regardless of how rich its client-side content is.
 
@@ -23,7 +23,7 @@ Fetches the root URL simulating a browser navigation (full `Accept`, `Sec-Fetch-
 
 **Possible statuses:** `pass` / `warn`
 
-Counts `<h1>` and `<h2>` elements in the raw HTML.
+Counts `<h1>` and `<h2>` elements in the raw HTML. Passes if there is at least one `<h1>`; the `<h2>` count is reported but does not affect the status.
 
 **Why it matters:** Headings provide semantic structure that AI models use to understand document hierarchy and identify key topics. A page with no headings in raw HTML is likely JS-rendered.
 

@@ -79,6 +79,6 @@ Checks for `<meta name="twitter:card">`.
 
 **Possible statuses:** `pass` / `info`
 
-Checks for `<link type="application/rss+xml">` or `<link type="application/atom+xml">` in the document `<head>`.
+Checks for `<link type="application/rss+xml">` or `<link type="application/atom+xml">` in the page HTML.
 
 **Why it matters:** RSS/Atom feeds provide a structured, chronological stream of content changes that AI systems can subscribe to for efficient re-indexing without crawling the full site on every run.

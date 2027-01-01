@@ -62,7 +62,7 @@ An agent is considered blocked if it has a specific `User-agent:` block with `Di
 
 **Possible statuses:** `pass` / `fail`
 
-Fetches `{domain}/llms.txt` with `Accept: text/plain`. Fails if the file is missing, returns an error status, or the response body is HTML.
+Fetches `{domain}/llms.txt` with `Accept: text/plain`. Fails if the file is missing, returns an error status, or the response is HTML (an HTML body or a `text/html` content type).
 
 **Why it matters:** [llms.txt](https://llmstxt.org) is an emerging standard for sites to communicate their AI stance and capabilities to LLM-based crawlers - analogous to robots.txt but purpose-built for AI agents. Its presence signals a deliberate, forward-looking approach to AI readiness.
 
@@ -85,7 +85,7 @@ llms.txt is validated against the [official spec](https://llmstxt.org/). The tab
 
 **Possible statuses:** `pass` / `fail`
 
-Checks that the file begins with an H1 heading (`# Title`). This is the only element the spec marks as required. A missing H1 is a `fail` — there is no partial credit for omitting the one mandatory field.
+Checks that the file contains an H1 heading (`# Title`). This is the only element the spec marks as required. A missing H1 is a `fail` — there is no partial credit for omitting the one mandatory field.
 
 ---
 
@@ -93,7 +93,7 @@ Checks that the file begins with an H1 heading (`# Title`). This is the only ele
 
 **Possible statuses:** `pass` / `warn`
 
-Checks for a blockquote (`> ...`) after the H1 title. The spec recommends a brief summary here containing key information about the site.
+Checks for a blockquote (`> ...`) anywhere in the file. The spec recommends a brief summary directly after the H1 title, containing key information about the site.
 
 ---
 
@@ -113,9 +113,9 @@ The spec explicitly calls for "concise, clear language." A file containing thous
 
 | Condition | Status |
 |---|---|
-| ≤ 500 lines and ≤ 50 KB | `pass` |
-| 500–2,000 lines or 50–500 KB | `warn` |
-| > 2,000 lines or > 500 KB | `fail` |
+| ≤ 500 lines and ≤ 50,000 characters | `pass` |
+| 501–2,000 lines or 50,001–500,000 characters | `warn` |
+| > 2,000 lines or > 500,000 characters | `fail` |
 
 ---
 
@@ -123,7 +123,7 @@ The spec explicitly calls for "concise, clear language." A file containing thous
 
 **Possible statuses:** `pass` / `warn` / `fail`
 
-Counts markdown links (`[text](url)`) in the file. An excessively high link count is treated as a quality failure — the file should curate key resources, not enumerate entire sitemaps or product catalogues.
+Counts markdown links (`[text](url)`) with absolute `http://` or `https://` URLs; relative links are not counted. An excessively high link count is treated as a quality failure — the file should curate key resources, not enumerate entire sitemaps or product catalogues.
 
 | Links | Status |
 |---|---|
@@ -138,12 +138,12 @@ Counts markdown links (`[text](url)`) in the file. An excessively high link coun
 
 **Possible statuses:** `pass` / `warn` / `fail` / `info`
 
-Checks that link anchor text is meaningful. The primary pattern caught is bare URL anchor text — links where the anchor is the raw URL itself (e.g. `[https://example.com/page](https://example.com/page)`). These provide no context to an LLM.
+Checks that link anchor text is meaningful. The primary pattern caught is bare URL anchor text — links where the anchor is the raw URL itself (e.g. `[https://example.com/page](https://example.com/page)`). Anchors that start with `http` or `www.`, or are shorter than three characters, count as poor. These provide no context to an LLM.
 
 | Poor anchor ratio | Status |
 |---|---|
 | 0% | `pass` |
-| 1–20% | `warn` |
+| Above 0%, up to 20% | `warn` |
 | > 20% | `fail` |
 | No links | `info` |
 
@@ -177,7 +177,7 @@ Checks for at least one `<lastmod>` element in the sitemap XML.
 
 ## `waf-detected` - CDN or WAF detected
 
-**Possible statuses:** `warn` (detected) / `info` (not detected)
+**Possible statuses:** `warn` (detected) / `info` (not detected) / `skip` (request failed)
 
 Detects the following providers by their response headers:
 

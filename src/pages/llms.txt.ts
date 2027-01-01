@@ -8,7 +8,7 @@ export const GET: APIRoute = ({ site }) => {
 
 > Authoritative reference for Crawlmark scanning criteria, scoring, and checks.
 
-Crawlmark scans web pages for AI-crawler accessibility across four layers: crawl access, renderability, structured data, and advanced signals. Scores are expressed as an Open Score (0–100, higher is better) and a Blocking Score (0–100, lower is better).
+Crawlmark scans web pages for AI-crawler accessibility across four layers: crawl access, renderability, structured data, and advanced signals. Scores are expressed as an Open Score (0–100, higher is better) and a Blocking Score (0–100, higher means AI crawlers are blocked more effectively).
 
 ## Machine-readable interfaces
 
@@ -23,16 +23,16 @@ Crawlmark scans web pages for AI-crawler accessibility across four layers: crawl
 
 ## Checks
 
-- [Layer 1 — Crawl Access](${base}/checks/layer-1/): robots.txt, crawl-delay, noindex, and related access controls
-- [Layer 2 — Renderability](${base}/checks/layer-2/): JavaScript rendering, resource loading, and content visibility
-- [Layer 3 — Structured Data](${base}/checks/layer-3/): Schema.org markup, OpenGraph, and machine-readable metadata
-- [Layer 4 — Advanced](${base}/checks/layer-4/): Canonical signals, pagination, hreflang, and advanced signals
+- [Layer 1 — Crawl Access](${base}/checks/layer-1/): robots.txt, per-agent access, llms.txt, sitemap, and CDN/WAF detection
+- [Layer 2 — Renderability](${base}/checks/layer-2/): Text content, headings, and image alt text available in raw HTML without JavaScript
+- [Layer 3 — Structured Data](${base}/checks/layer-3/): JSON-LD, Open Graph, meta description, canonical tag, Twitter card, and RSS/Atom feed
+- [Layer 4 — Advanced](${base}/checks/layer-4/): AI plugin manifest, and MCP, NLWeb, A2A, and chat API endpoints documented in llms.txt
 
 ## Reference
 
-- [Check Statuses](${base}/reference/check-statuses/): Meaning of pass, fail, warn, skip, and error statuses
-- [URL Resolution](${base}/reference/url-resolution/): How Crawlmark resolves and normalises URLs before scanning
-- [Execution Order](${base}/reference/execution-order/): The order in which checks are executed within a scan
+- [Check Statuses](${base}/reference/check-statuses/): Meaning of pass, warn, fail, info, and skip statuses
+- [URL Resolution](${base}/reference/url-resolution/): How Crawlmark follows redirects to find the canonical host before scanning
+- [Execution Order](${base}/reference/execution-order/): The order in which a scan fetches resources and evaluates checks
 `;
 
   return new Response(content, {
