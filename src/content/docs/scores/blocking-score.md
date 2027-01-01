@@ -14,11 +14,13 @@ waf            = WAF/CDN detected ? 10 : 0
 blocking_score = min(100, base + intentional + waf)
 ```
 
-If no usable robots.txt is found, there are no agent results to score and the blocking score is 0, whatever the other signals.
+If the site has no usable robots.txt, there are no agent results to score and the blocking score is 0, whatever the other signals.
 
 ### Why intentionality matters
 
 A site with `Disallow: /` for all agents but no llms.txt may be blocking AI crawlers accidentally - for example, a misconfigured WAF default. The presence of llms.txt signals a **deliberate** stance, which earns the 20-point intentionality bonus.
+
+If robots.txt keeps us from reading llms.txt, the bonus is not added and the report shows the intent as unknown.
 
 ## Score labels
 

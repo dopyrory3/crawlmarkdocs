@@ -7,18 +7,20 @@ description: Next-generation AI integration signals. Absence is info, not failur
 
 Layer 4 checks for next-generation AI integration signals. Most sites will not have these - absence is `info`, not a failure. These checks reward early adopters.
 
-If a site has no llms.txt, the four `llms-txt-*` checks in this layer are not reported. If no check in this layer passes, the layer scores 0 and its 15% weight still counts, so the open score cannot exceed 85.
+If a site has no llms.txt, or robots.txt keeps us from reading it, the four `llms-txt-*` checks in this layer are not reported. If no check in this layer passes, the layer scores 0 and its 15% weight still counts, so the open score cannot exceed 85.
 
 ---
 
 ## `well-known-ai` - .well-known AI plugin manifest
 
-**Possible statuses:** `pass` / `info`
+**Possible statuses:** `pass` / `info` / `skip` (not checked)
 
 Probes:
 
 - `/.well-known/ai-plugin.json`
 - `/.well-known/openai-manifest.json`
+
+If neither is found, and at least one was not checked because of robots.txt or because it is over 1 MB, the status is `skip` with the value "Not checked".
 
 **Why it matters:** The `.well-known/ai-plugin.json` format was popularised by ChatGPT Plugins and is still used by several AI agent frameworks to discover service capabilities automatically.
 

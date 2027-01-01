@@ -34,7 +34,9 @@ src/content/docs/
 │   ├── layer-3.md            # Structured Data (35%)
 │   └── layer-4.md            # Advanced (15%)
 └── reference/
-    ├── check-statuses.md     # status types and scoring behaviour
+    ├── check-statuses.md     # status types, scoring behaviour, scan results
+    ├── robots-txt.md         # our crawler and how it obeys robots.txt
+    ├── limits.md             # size, structure and time limits
     ├── url-resolution.md     # canonical URL resolution
     └── execution-order.md    # scan execution sequence
 ```

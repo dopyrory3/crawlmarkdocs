@@ -1,6 +1,6 @@
 # Crawlmark Scanning Criteria
 
-**Version: 1.2.1**  
+**Version: 3.1.0**  
 **Last updated: 2027-01-01**
 
 This document is the authoritative reference for every check Crawlmark performs, how results are scored, and why each signal matters. It is intended as source material for user-facing documentation. Any change to scanning logic must update this document and increment the version number.
@@ -9,13 +9,15 @@ This document is the authoritative reference for every check Crawlmark performs,
 
 ## Overview
 
-Every scan produces two scores and a stance classification:
+Every completed scan produces two scores and a stance classification:
 
 | Output | Range | Meaning |
 |---|---|---|
 | **Open score** | 0–100 | How well the site serves AI crawlers |
 | **Blocking score** | 0–100 | How effectively the site blocks AI crawlers |
 | **Stance** | OPEN / MIXED / BLOCKING / UNKNOWN | Derived from robots.txt agent rules |
+
+A site whose robots.txt keeps our crawler out, or cannot be read, is not scanned and gets no scores. See [Obeying robots.txt](#obeying-robotstxt).
 
 The two scores are independent. A site can score high on both (blocks most agents intentionally via a well-structured robots.txt, but also has excellent structured data for the agents it does allow). The UI lets the user toggle between modes.
 
@@ -29,7 +31,34 @@ The two scores are independent. A site can score high on both (blocks most agent
 | `warn` | Partially met or best-practice gap | Yes — half point |
 | `fail` | Criterion not met | Yes — zero points |
 | `info` | Informational only; absence is not a problem | No |
-| `skip` | Could not be evaluated | No |
+| `skip` | Could not be evaluated, or not checked because of robots.txt or a [size limit](#limits) | No |
+
+---
+
+## Obeying robots.txt
+
+Crawlmark reads a host's robots.txt before it requests anything else from that host, and obeys it. This applies to every scan, including one a visitor asks for, and cannot be switched off.
+
+**Which rules apply to us:** the groups naming `Crawlmark` (the product name in our user agent, in any case, with or without a version such as `Crawlmark/1.0`). If there are none, the `User-agent: *` groups. If there are none of those either, we may fetch everything.
+
+**Matching** follows [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.2): the longest matching rule wins, and `Allow` wins a tie. `*` matches any characters and `$` marks the end of the URL. Paths are case-sensitive and include the query string. An empty `Disallow:` blocks nothing.
+
+**What robots.txt answers:**
+
+| Answer | Effect |
+|---|---|
+| 2xx | The rules in the file apply. Of a file over 512 KB, only the first part is used |
+| 4xx except 429 | Treated as no robots.txt: everything is allowed |
+| 429, 5xx, timeout, refused connection or other network error, more than 10 redirects | Could not be read: the site is not scanned |
+| The domain does not exist (DNS has no such name) | The scan fails with that reason, and there is no report |
+
+Redirects of robots.txt are followed, and the rules found apply to the host that was asked. A redirect to a different host, other than to that host's own robots.txt, is only followed if that host's robots.txt allows it.
+
+**What is checked:** the submitted URL, the home page (which is the page we scan), and every redirect before it is followed. A redirect to another host needs that host's robots.txt first. If any of these is disallowed, or a robots.txt is unreachable, the scan stops.
+
+**A stopped scan** is a finished result, not an error and not a score of 0. The report says that robots.txt asks us to stay out, or could not be read, and gives the reason. It shows which AI crawlers robots.txt blocks and allows when we could read it. There are no checks, no layers and no scores. It appears in the domain's history as "Not scanned" but not in the public list of recent scans, and has no PDF.
+
+**A single disallowed file:** if robots.txt keeps us from only `llms.txt`, the sitemap or a `.well-known` file, we skip that file and scan the rest. This also applies when the file is on, or redirects to, another host whose robots.txt disallows it or cannot be read. Its check gets the status `skip` with the value "Not checked", and does not count toward the open score. It is not reported as missing. A file that is found at another permitted address still passes.
 
 ---
 
@@ -66,9 +95,9 @@ waf          = WAF/CDN detected ? 10 : 0
 blocking_score = min(100, base + intentional + waf)
 ```
 
-If no usable robots.txt is found, there are no agent results to score and the blocking score is 0, whatever the other signals.
+If the site has no usable robots.txt, there are no agent results to score and the blocking score is 0, whatever the other signals.
 
-**Why intentionality matters:** A site with `Disallow: /` for all agents but no llms.txt may be blocking AI crawlers accidentally (e.g. a misconfigured WAF default). The presence of llms.txt signals a deliberate stance, which earns the 20-point bonus.
+**Why intentionality matters:** A site with `Disallow: /` for all agents but no llms.txt may be blocking AI crawlers accidentally (e.g. a misconfigured WAF default). The presence of llms.txt signals a deliberate stance, which earns the 20-point bonus. If robots.txt keeps us from reading llms.txt, the bonus is not added and the report shows the intent as unknown.
 
 ---
 
@@ -81,7 +110,7 @@ Derived from the ratio of blocked to total known AI agents found in robots.txt:
 | `BLOCKING` | ≥ 75% of known agents are blocked |
 | `OPEN` | ≤ 25% of known agents are blocked |
 | `MIXED` | Between 25% and 75% blocked |
-| `UNKNOWN` | No usable robots.txt: it is missing, could not be fetched, or contains no recognisable directives |
+| `UNKNOWN` | No usable robots.txt: it is missing, could not be read, is an HTML page, or contains no recognisable directives |
 
 A valid robots.txt that names none of the tracked agents and has no `User-agent: *` rule blocking the whole site gives `OPEN`, not `UNKNOWN`, because agents without a matching rule are treated as allowed.
 
@@ -97,7 +126,9 @@ Checks whether AI crawlers can reach the site and whether the site has explicitl
 
 Fetches `{domain}/robots.txt` with `Accept: text/plain`. Passes if the file is present and contains recognisable directives (`User-agent`, `Disallow`, `Allow`, `Sitemap`, `Crawl-delay`). Content takes priority over `Content-Type` — some servers misconfigure the MIME type but serve valid content.
 
-Fails if the URL returns HTTP 4xx/5xx, a network error, or an HTML page (indicating a WAF or SPA fallback intercept).
+Fails if the URL returns HTTP 4xx (except 429) or an HTML page (indicating a WAF or SPA fallback intercept). After any other failure the site is not scanned, see [Obeying robots.txt](#obeying-robotstxt).
+
+Of a file over 512 KB, only the first part is used. See [Limits](#limits).
 
 **Why it matters:** robots.txt is the foundational crawl contract. Without it, AI crawlers have no explicit guidance and must make assumptions. Its absence doesn't block crawling, but its presence — or absence — signals how deliberate a site's AI stance is.
 
@@ -134,15 +165,24 @@ One check per tracked AI agent. In open mode, blocked agents score as `warn` (ha
 
 **Blocking logic:** An agent is considered blocked if it has a specific `User-agent:` block with `Disallow: /` or `Disallow: /*`. If no specific block exists, the wildcard `User-agent: *` rules apply. If neither exists, the agent is treated as allowed.
 
+**Reading groups:** robots.txt is read in groups, following [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.1):
+
+- Consecutive `User-agent` lines form one group, and its rules apply to every agent named. Blank lines, comments and `Sitemap` lines do not split the list.
+- Any other directive, such as `Disallow`, `Allow` or `Crawl-delay`, ends the list. The next `User-agent` line then starts a new group.
+- Separate groups that name the same agent are merged.
+- Text after `#` is ignored.
+
 **Why it matters:** Many sites block all bots via `User-agent: *` intending to block scrapers, but this also blocks legitimate AI crawlers. Each agent check makes this visible individually.
 
 ---
 
 ### `llms-txt-present` — llms.txt present
 
-**Status:** `pass` / `fail`
+**Status:** `pass` / `fail` / `skip` (not checked because of robots.txt)
 
 Fetches `{domain}/llms.txt` with `Accept: text/plain`. Fails if the file is missing, returns an error status, or the response is HTML (an HTML body or a `text/html` content type).
+
+If robots.txt keeps us from fetching the file, the status is `skip` with the value "Not checked", and the other `llms-txt-*` checks are not reported. If the file is over 2 MB, the scan fails, see [Limits](#limits).
 
 **Why it matters:** [llms.txt](https://llmstxt.org) is an emerging standard for sites to communicate their AI stance and capabilities to LLM-based crawlers — analogous to robots.txt but purpose-built for AI agents. Its presence signals a deliberate, forward-looking approach to AI readiness.
 
@@ -231,7 +271,7 @@ Checks that link anchor text is meaningful. Links where the anchor text is the r
 
 ### `sitemap-present` — Sitemap present
 
-**Status:** `pass` / `fail`
+**Status:** `pass` / `fail` / `skip` (none found, and robots.txt kept us from at least one candidate)
 
 Probes candidates in this order:
 1. URL from the `Sitemap:` directive in robots.txt (if found)
@@ -246,9 +286,9 @@ Validates that the response contains `<urlset` or `<sitemapindex` XML structure 
 
 ### `sitemap-lastmod` — Sitemap has lastmod dates
 
-**Status:** `pass` / `warn`
+**Status:** `pass` / `warn` / `skip` (not found in the part we read)
 
-Checks for at least one `<lastmod>` element in the sitemap XML.
+Checks for at least one `<lastmod>` element in the sitemap XML. Only the first 2 MB of a sitemap is read. If a longer sitemap has no date in that part, the status is `skip`, because there may be one further on.
 
 **Why it matters:** `lastmod` dates let crawlers prioritise recently changed content and avoid re-crawling unchanged pages. Without them, crawlers must either crawl everything on every run or use heuristics.
 
@@ -283,7 +323,7 @@ Checks whether AI agents can extract meaningful content from the raw HTML withou
 
 **Status:** `pass` / `warn` / `fail`
 
-Fetches the root URL simulating a browser navigation (full `Accept`, `Sec-Fetch-*`, `Accept-Language` headers). Fails on HTTP errors or network failures. Warns if 50 or fewer words of body text are found (likely a JavaScript-only SPA that renders no content server-side).
+Fetches the root URL with our [user agent](#user-agent) and an `Accept` header that prefers HTML. Fails on HTTP errors. A network failure, or a page over a [limit](#limits), stops the whole scan instead. Warns if 50 or fewer words of body text are found (likely a JavaScript-only SPA that renders no content server-side).
 
 **Why it matters:** Most AI crawlers do not execute JavaScript. A page that returns an empty `<div id="root"></div>` to a plain GET is effectively invisible to them, regardless of how rich its client-side content is.
 
@@ -413,11 +453,11 @@ Checks for `<link type="application/rss+xml">` or `<link type="application/atom+
 
 Checks for next-generation AI integration signals. Most sites will not have these — absence is `info`, not a failure. These checks reward early adopters.
 
-If a site has no llms.txt, the four `llms-txt-*` checks in this layer are not reported. If no check in this layer passes, the layer scores 0 and its 15% weight still counts, so the open score cannot exceed 85.
+If a site has no llms.txt, or robots.txt keeps us from reading it, the four `llms-txt-*` checks in this layer are not reported. If no check in this layer passes, the layer scores 0 and its 15% weight still counts, so the open score cannot exceed 85.
 
 ### `well-known-ai` — .well-known AI plugin manifest
 
-**Status:** `pass` / `info`
+**Status:** `pass` / `info` / `skip` (none found, and at least one was not checked because of robots.txt or because it is over 1 MB)
 
 Probes:
 - `/.well-known/ai-plugin.json`
@@ -482,7 +522,7 @@ Parses llms.txt for links to OpenAI-compatible chat APIs. Matches URL paths (`/c
 
 ## Canonical URL resolution
 
-Before any path-specific fetches, the scanner follows the submitted URL and records the final destination after all redirects (`scheme://host` of the terminal response). All subsequent fetches — `robots.txt`, `llms.txt`, `sitemap.xml`, etc. — use this canonical base. If this request fails, the submitted URL is used unchanged.
+Before any path-specific fetches, the scanner follows the submitted URL, checking robots.txt before each request, and records the final destination after all redirects (`scheme://host` of the terminal response). All subsequent fetches — `llms.txt`, `sitemap.xml`, etc. — use this canonical base. If this request times out or the connection fails, the submitted URL is used unchanged. If the domain does not exist or is not on the public internet, the scan fails.
 
 The scanner only requests `http` and `https` URLs on public internet addresses. A request to any other target is treated as a network failure.
 
@@ -490,13 +530,62 @@ This handles cases where a domain like `example.co.uk` redirects to `example.com
 
 ---
 
+## User agent
+
+Every request identifies our crawler and links to a page for site owners:
+
+```
+Mozilla/5.0 (compatible; Crawlmark/1.0; +https://crawlmark.report/crawler)
+```
+
+The scanner does not send headers that only browsers send, such as `Sec-Fetch-*`. A site that treats crawlers differently from browsers may answer our crawler differently, which can affect its score.
+
+---
+
+## Limits
+
+The scanner reads and analyses only so much from one site, so that a very large site cannot hold up scans of others. Reaching a limit does not count against a site: the scan either stops with a reason and no score, or leaves the affected check out of the score. The exception is a very large `robots.txt`, whose first part is scored as if it were the whole file.
+
+**Size**, counted after decompression. Reading stops at the limit.
+
+| Response | Limit | When it is larger |
+|---|---|---|
+| Home page | 2 MB | The scan fails |
+| `robots.txt` | 512 KB | The first 512 KB is used, without the line cut off at the end. The rest is ignored |
+| `llms.txt` | 2 MB | The scan fails |
+| Sitemap | 2 MB | The first 2 MB is used. `sitemap-lastmod` is `skip` if that part has no date |
+| `.well-known` manifest | 1 MB | The file is not checked. `well-known-ai` is `skip` if no other manifest is found |
+
+[RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html#section-2.5) asks crawlers to use at least the first 500 KB of a robots.txt. An `llms.txt` over 2 MB would always fail `llms-txt-concise`.
+
+**Structure of the home page.** The scan fails if the HTML has:
+
+| What | Limit |
+|---|---|
+| Nesting | More than 512 levels |
+| Elements | More than 50,000 |
+| Attributes | More than 250,000 in total |
+| Mismatched tags | So many that matching them takes more than 30 million steps |
+
+Elements and attributes are counted as a browser would build the page, which can be more than the source contains when tags overlap.
+
+**Time.** A whole scan may take 3 minutes, including every redirect, retry and robots.txt. If the time runs out while we are reading the robots.txt we need to start, or to follow a redirect of the page, the result is "could not be read" (see [Obeying robots.txt](#obeying-robotstxt)). After that, the scan fails.
+
+**Addresses and redirects.** Addresses longer than 8,192 characters are not requested, and a request follows at most 10 redirects. Past either limit, the request counts as a network failure.
+
+**A scan that fails** at a size, structure or time limit is reported as failed, with a message naming the limit. It has no report, stance or scores.
+
+---
+
 ## Scan execution order
 
 ```
-Step 0 (sequential):   Resolve canonical base URL
-Batch 1 (parallel):    robots.txt, llms.txt, WAF detection, page fetch
+Step 0 (sequential):   robots.txt of each host, then resolve canonical base URL
+Batch 1 (parallel):    llms.txt, WAF detection, page fetch
 Step 2 (sequential):   Sitemap (depends on robots.txt Sitemap directive)
 Batch 3 (parallel):    Structured data, Advanced signals
 ```
 
-If the page fetch fails with a network-level error (timeout or unreachable host), the scan is aborted before steps 2 and 3. The scan record is kept and marked as failed with an error message, but it has no scores or results and does not appear in the domain's completed scan history.
+If the domain does not exist or is not on the public internet, the page fetch fails with a network-level error (timeout or unreachable host), the page or `llms.txt` is over a [limit](#limits), or the whole scan takes longer than 3 minutes, the scan is aborted. The scan record is kept and marked as failed with an error message, but it has no scores or results and does not appear in the domain's completed scan history.
+
+If robots.txt disallows the site or cannot be read, the scan ends in step 0, or when the page redirects somewhere we may not go. It is saved as finished, with the reason and without scores.

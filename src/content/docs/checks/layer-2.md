@@ -13,7 +13,7 @@ Layer 2 checks whether AI agents can extract meaningful content from the raw HTM
 
 **Possible statuses:** `pass` / `warn` / `fail`
 
-Fetches the root URL simulating a browser navigation (full `Accept`, `Sec-Fetch-*`, `Accept-Language` headers). Fails on HTTP errors or network failures. Warns if 50 or fewer words of body text are found.
+Fetches the root URL with our [user agent](/reference/robots-txt/#user-agent) and an `Accept` header that prefers HTML. Fails on HTTP errors. A network failure, or a page over a [limit](/reference/limits/), stops the whole scan instead. Warns if 50 or fewer words of body text are found.
 
 **Why it matters:** Most AI crawlers do not execute JavaScript. A page that returns an empty `<div id="root"></div>` to a plain GET is effectively invisible to them, regardless of how rich its client-side content is.
 
