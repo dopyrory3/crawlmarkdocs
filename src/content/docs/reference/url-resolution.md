@@ -3,7 +3,9 @@ title: Canonical URL Resolution
 description: How the scanner resolves the canonical base URL before performing any path-specific fetches.
 ---
 
-Before any path-specific fetches, the scanner follows the root URL and records the final destination after all redirects. Specifically, it records the `scheme://host` of the terminal response. All subsequent fetches - `robots.txt`, `llms.txt`, `sitemap.xml`, etc. - use this canonical base.
+Before any path-specific fetches, the scanner follows the submitted URL and records the final destination after all redirects. Specifically, it records the `scheme://host` of the terminal response. All subsequent fetches - `robots.txt`, `llms.txt`, `sitemap.xml`, etc. - use this canonical base. If this request fails, the submitted URL is used unchanged.
+
+The scanner only requests `http` and `https` URLs on public internet addresses. A request to any other target is treated as a network failure.
 
 ## Why this matters
 

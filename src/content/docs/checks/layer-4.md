@@ -7,6 +7,8 @@ description: Next-generation AI integration signals. Absence is info, not failur
 
 Layer 4 checks for next-generation AI integration signals. Most sites will not have these - absence is `info`, not a failure. These checks reward early adopters.
 
+If a site has no llms.txt, the four `llms-txt-*` checks in this layer are not reported. If no check in this layer passes, the layer scores 0 and its 15% weight still counts, so the open score cannot exceed 85.
+
 ---
 
 ## `well-known-ai` - .well-known AI plugin manifest
@@ -26,7 +28,7 @@ Probes:
 
 **Possible statuses:** `pass` / `info`
 
-Parses llms.txt for links pointing to an MCP endpoint. Matches on URL paths (`/mcp`, `/mcp.json`, `/.well-known/mcp*`) or keywords (`mcp`, `model context protocol`) in link text or section headings.
+Parses llms.txt for links pointing to an MCP endpoint. Matches on URL paths (`/mcp`, `/mcp.json`, `/.well-known/mcp*`) or keywords (`mcp`, `model context protocol`) in the link text, the rest of its line, or the section heading.
 
 ---
 

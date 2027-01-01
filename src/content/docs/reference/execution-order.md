@@ -16,7 +16,7 @@ Batch 3 (parallel):    Structured data, Advanced signals
 
 ## Step 0 - Canonical URL resolution
 
-Resolves the canonical `scheme://host` by following all redirects from the root URL. All subsequent fetches use this base. See [Canonical URL Resolution](/reference/url-resolution/).
+Resolves the canonical `scheme://host` by following all redirects from the submitted URL. All subsequent fetches use this base. See [Canonical URL Resolution](/reference/url-resolution/).
 
 ## Batch 1 - Parallel fetches
 
@@ -37,4 +37,4 @@ Structured data and advanced signal checks run concurrently after the page fetch
 
 ## Scan abort condition
 
-If the page fetch in Batch 1 fails with a **network-level error** (timeout or unreachable host), the scan is aborted before steps 2 and 3, and no record is saved to the database. HTTP error responses (4xx/5xx) do not trigger an abort - the scan continues and individual checks record the failure.
+If the page fetch in Batch 1 fails with a **network-level error** (timeout or unreachable host), the scan is aborted before steps 2 and 3. The scan record is kept and marked as failed with an error message, but it has no scores or results and does not appear in the domain's completed scan history. HTTP error responses (4xx/5xx) do not trigger an abort - the scan continues and individual checks record the failure.

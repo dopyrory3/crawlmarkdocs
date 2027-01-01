@@ -23,7 +23,7 @@ scoreable    = checks where status is not "skip" or "info"
 layer_score  = (passes + warns × 0.5) / count(scoreable) × 100
 ```
 
-`skip` and `info` checks are excluded from the denominator - they do not penalise the score.
+`skip` and `info` checks are excluded from the denominator, so they do not lower a layer's score while it has other scoreable checks. A layer with no scoreable checks scores 0, and its weight still counts towards the open score.
 
 ## Score labels
 
