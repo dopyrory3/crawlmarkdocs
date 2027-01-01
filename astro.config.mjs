@@ -39,6 +39,8 @@ export default defineConfig({
           label: 'Reference',
           items: [
             { label: 'Check Statuses', link: '/reference/check-statuses/' },
+            { label: 'Our Crawler and robots.txt', link: '/reference/robots-txt/' },
+            { label: 'Scan Limits', link: '/reference/limits/' },
             { label: 'URL Resolution', link: '/reference/url-resolution/' },
             { label: 'Execution Order', link: '/reference/execution-order/' },
           ],

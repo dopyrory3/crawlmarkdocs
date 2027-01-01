@@ -8,7 +8,7 @@ export const GET: APIRoute = ({ site }) => {
 
 > Authoritative reference for Crawlmark scanning criteria, scoring, and checks.
 
-Crawlmark scans web pages for AI-crawler accessibility across four layers: crawl access, renderability, structured data, and advanced signals. Scores are expressed as an Open Score (0–100, higher is better) and a Blocking Score (0–100, higher means AI crawlers are blocked more effectively).
+Crawlmark scans web pages for AI-crawler accessibility across four layers: crawl access, renderability, structured data, and advanced signals. Every scan obeys robots.txt, and a site that keeps our crawler out is not scanned or scored. Scores are expressed as an Open Score (0–100, higher is better) and a Blocking Score (0–100, higher means AI crawlers are blocked more effectively).
 
 ## Machine-readable interfaces
 
@@ -30,7 +30,9 @@ Crawlmark scans web pages for AI-crawler accessibility across four layers: crawl
 
 ## Reference
 
-- [Check Statuses](${base}/reference/check-statuses/): Meaning of pass, warn, fail, info, and skip statuses
+- [Check Statuses](${base}/reference/check-statuses/): Meaning of pass, warn, fail, info, and skip statuses, and of the results Not scanned, Not checked, and Scan failed
+- [Our Crawler and robots.txt](${base}/reference/robots-txt/): User agent, how robots.txt is obeyed, and how to block or allow the crawler
+- [Scan Limits](${base}/reference/limits/): Size, structure, and time limits of a scan, and what happens at each
 - [URL Resolution](${base}/reference/url-resolution/): How Crawlmark follows redirects to find the canonical host before scanning
 - [Execution Order](${base}/reference/execution-order/): The order in which a scan fetches resources and evaluates checks
 `;

@@ -3,7 +3,7 @@ title: Crawlmark Scanning Criteria
 description: Authoritative reference for every check Crawlmark performs, how results are scored, and why each signal matters.
 template: splash
 hero:
-  tagline: The complete reference for every check Crawlmark performs, how results are scored, and why each signal matters. Version 1.2.1 - last updated 2027-01-01.
+  tagline: The complete reference for every check Crawlmark performs, how results are scored, and why each signal matters. Version 3.1.0 - last updated 2027-01-01.
   actions:
     - text: How scoring works
       link: /scores/overview/
@@ -19,7 +19,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What Crawlmark measures
 
-Every scan produces two independent scores and a stance classification.
+Every completed scan produces two independent scores and a stance classification. Every scan obeys robots.txt: a site that keeps our crawler out is [not scanned](/reference/robots-txt/) and gets no scores.
 
 <CardGrid>
   <Card title="Open Score (0–100)" icon="approve-check">

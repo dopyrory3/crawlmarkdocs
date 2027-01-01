@@ -15,7 +15,9 @@ Layer 1 checks whether AI crawlers can reach the site and whether the site has e
 
 Fetches `{domain}/robots.txt` with `Accept: text/plain`. Passes if the file is present and contains recognisable directives (`User-agent`, `Disallow`, `Allow`, `Sitemap`, `Crawl-delay`). Content takes priority over `Content-Type` - some servers misconfigure the MIME type but serve valid content.
 
-Fails if the URL returns HTTP 4xx/5xx, a network error, or an HTML page (indicating a WAF or SPA fallback intercept).
+Fails if the URL returns HTTP 4xx (except 429) or an HTML page (indicating a WAF or SPA fallback intercept). After any other failure the site is not scanned, see [Our Crawler and robots.txt](/reference/robots-txt/).
+
+Of a file over 512 KB, only the first part is used. See [Scan Limits](/reference/limits/).
 
 **Why it matters:** robots.txt is the foundational crawl contract. Without it, AI crawlers have no explicit guidance and must make assumptions. Its absence doesn't block crawling, but its presence - or absence - signals how deliberate a site's AI stance is.
 
@@ -54,15 +56,37 @@ One check per tracked AI agent. In open mode, blocked agents score as `warn` (ha
 
 An agent is considered blocked if it has a specific `User-agent:` block with `Disallow: /` or `Disallow: /*`. If no specific block exists, the wildcard `User-agent: *` rules apply. If neither exists, the agent is treated as allowed.
 
+### Reading groups
+
+robots.txt is read in groups, following [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.1):
+
+- Consecutive `User-agent` lines form one group, and its rules apply to every agent named. Blank lines, comments and `Sitemap` lines do not split the list.
+- Any other directive, such as `Disallow`, `Allow` or `Crawl-delay`, ends the list. The next `User-agent` line then starts a new group.
+- Separate groups that name the same agent are merged.
+- Text after `#` is ignored.
+
+In this example, `GPTBot` and `CCBot` share one group and are both blocked. `ClaudeBot` starts a new group and is allowed:
+
+```
+User-agent: GPTBot
+User-agent: CCBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /private/
+```
+
 **Why it matters:** Many sites block all bots via `User-agent: *` intending to block scrapers, but this also blocks legitimate AI crawlers. Each agent check makes this visible individually.
 
 ---
 
 ## `llms-txt-present` - llms.txt present
 
-**Possible statuses:** `pass` / `fail`
+**Possible statuses:** `pass` / `fail` / `skip` (not checked because of robots.txt)
 
 Fetches `{domain}/llms.txt` with `Accept: text/plain`. Fails if the file is missing, returns an error status, or the response is HTML (an HTML body or a `text/html` content type).
+
+If robots.txt keeps us from fetching the file, the status is `skip` with the value "Not checked", and the other `llms-txt-*` checks are not reported. If the file is over 2 MB, the [scan fails](/reference/limits/).
 
 **Why it matters:** [llms.txt](https://llmstxt.org) is an emerging standard for sites to communicate their AI stance and capabilities to LLM-based crawlers - analogous to robots.txt but purpose-built for AI agents. Its presence signals a deliberate, forward-looking approach to AI readiness.
 
@@ -151,7 +175,7 @@ Checks that link anchor text is meaningful. The primary pattern caught is bare U
 
 ## `sitemap-present` - Sitemap present
 
-**Possible statuses:** `pass` / `fail`
+**Possible statuses:** `pass` / `fail` / `skip` (not checked because of robots.txt)
 
 Probes candidates in this order:
 
@@ -161,15 +185,17 @@ Probes candidates in this order:
 
 Validates that the response contains `<urlset` or `<sitemapindex` XML structure. Content takes priority over `Content-Type`.
 
+If no sitemap is found and robots.txt kept us from at least one candidate, the status is `skip` with the value "Not checked".
+
 **Why it matters:** A sitemap gives AI crawlers a complete, structured index of all pages, avoiding reliance on link discovery which may miss deep or orphaned content.
 
 ---
 
 ## `sitemap-lastmod` - Sitemap has lastmod dates
 
-**Possible statuses:** `pass` / `warn`
+**Possible statuses:** `pass` / `warn` / `skip` (not found in the part we read)
 
-Checks for at least one `<lastmod>` element in the sitemap XML.
+Checks for at least one `<lastmod>` element in the sitemap XML. Only the first 2 MB of a sitemap is read. If a longer sitemap has no date in that part, the status is `skip`, because there may be one further on.
 
 **Why it matters:** `lastmod` dates let crawlers prioritise recently changed content and avoid re-crawling unchanged pages. Without them, crawlers must either crawl everything on every run or use heuristics.
 
