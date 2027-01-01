@@ -1,0 +1,9 @@
+{
+  "name": "crawlmarkdocs",
+  "compatibility_date": "2026-04-06",
+  "assets": {
+    "directory": "./dist",
+    // Serve the site's own 404.html, with status 404, for unknown URLs
+    "not_found_handling": "404-page"
+  }
+}
