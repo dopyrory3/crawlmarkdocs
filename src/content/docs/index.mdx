@@ -3,7 +3,7 @@ title: Crawlmark Scanning Criteria
 description: Authoritative reference for every check Crawlmark performs, how results are scored, and why each signal matters.
 template: splash
 hero:
-  tagline: The complete reference for every check Crawlmark performs, how results are scored, and why each signal matters. Version 3.1.0 - last updated 2027-01-01.
+  tagline: The complete reference for every check Crawlmark performs, how results are scored, and why each signal matters. Version 5.1.0 - last updated 2027-01-02.
   actions:
     - text: How scoring works
       link: /scores/overview/
@@ -19,19 +19,19 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What Crawlmark measures
 
-Every completed scan produces two independent scores and a stance classification. Every scan obeys robots.txt: a site that keeps our crawler out is [not scanned](/reference/robots-txt/) and gets no scores.
+Every full report has a score and a stance classification. Every scan obeys robots.txt: a site that keeps our crawler out is [not scanned](/reference/robots-txt/#when-a-site-is-not-scanned) and gets no score. The same goes for a site that [refuses to give us its home page](/reference/refused-requests/).
 
 <CardGrid>
   <Card title="Open Score (0–100)" icon="approve-check">
     How well the site serves AI crawlers. Weighted across four layers: crawl access, renderability, structured data, and advanced signals.
   </Card>
-  <Card title="Blocking Score (0–100)" icon="warning">
-    How effectively the site blocks AI crawlers. Calculated from agent-level robots.txt rules, llms.txt presence, and WAF detection.
-  </Card>
   <Card title="Stance" icon="information">
     OPEN / MIXED / BLOCKING / UNKNOWN - derived from the ratio of blocked to total known AI agents in robots.txt.
   </Card>
   <Card title="Per-check statuses" icon="list-format">
-    Each check returns `pass`, `warn`, `fail`, `info`, or `skip`. Only pass/warn/fail contribute to scores.
+    Each check returns `pass`, `warn`, `fail`, `info`, or `skip`. Only pass/warn/fail contribute to the score.
+  </Card>
+  <Card title="Our crawler" icon="magnifier">
+    It names itself, signs its requests, and obeys robots.txt and `Crawl-delay`. See [how to block or allow it](/reference/robots-txt/).
   </Card>
 </CardGrid>

@@ -26,8 +26,7 @@ src/content/docs/
 ├── index.mdx                 # landing page
 ├── scores/
 │   ├── overview.md           # scores overview, stance, check statuses
-│   ├── open-score.md         # formula, layer weights, labels
-│   └── blocking-score.md     # formula, intentionality bonus, labels
+│   └── open-score.md         # formula, layer weights, labels
 ├── checks/
 │   ├── layer-1.md            # Crawl Access (25%)
 │   ├── layer-2.md            # Renderability (25%)
@@ -35,11 +34,15 @@ src/content/docs/
 │   └── layer-4.md            # Advanced (15%)
 └── reference/
     ├── check-statuses.md     # status types, scoring behaviour, scan results
-    ├── robots-txt.md         # our crawler and how it obeys robots.txt
+    ├── robots-txt.md         # our crawler, robots.txt, Crawl-delay, signed requests
+    ├── refused-requests.md   # sites that refuse us: "Not scanned" and "Not checked"
+    ├── report-data.md        # report fields, criteria version, MCP tools
     ├── limits.md             # size, structure and time limits
     ├── url-resolution.md     # canonical URL resolution
     └── execution-order.md    # scan execution sequence
 ```
+
+Addresses of removed pages are redirected in `public/_redirects`.
 
 ## Updating content
 

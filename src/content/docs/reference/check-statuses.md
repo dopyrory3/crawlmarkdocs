@@ -11,11 +11,11 @@ Each individual check resolves to one of five statuses.
 | `warn` | Partially met or best-practice gap | Yes - half point |
 | `fail` | Criterion not met | Yes - zero points |
 | `info` | Informational only; absence is not a problem | No |
-| `skip` | Could not be evaluated, or not checked because of robots.txt or a size limit | No |
+| `skip` | Not checked: the site refused the request, the request failed, robots.txt kept us out or left no time, or a file is over its limit | No |
 
 ## Scoring behaviour
 
-Only `pass`, `warn`, and `fail` are **scoreable**. Checks with status `info` or `skip` are excluded from the denominator when calculating layer scores, so they do not lower a layer's score while it has other scoreable checks. A layer with no scoreable checks scores 0, and its weight still counts towards the open score.
+Only `pass`, `warn`, and `fail` are **scoreable**. Checks with status `info` or `skip` are excluded from the denominator when calculating layer scores, so they do not lower a layer's score while it has other scoreable checks. A layer with no scoreable checks scores 0, and its weight still counts towards the open score, with [one exception](/scores/open-score/#formula) for Layer 1.
 
 ```
 scoreable    = checks where status is not "skip" or "info"
@@ -32,11 +32,14 @@ layer_score  = (passes + warns × 0.5) / count(scoreable) × 100
 
 ## When `skip` is used
 
-`skip` is returned when a check cannot be evaluated:
+`skip` is returned when a check cannot be evaluated. It does not mean that something is missing:
 
-- `llms-txt-present`, `sitemap-present` and `well-known-ai` return `skip` with the value "Not checked" when [robots.txt keeps us from the file](/reference/robots-txt/#when-a-single-file-is-not-checked). `well-known-ai` also does when a manifest is over 1 MB.
+- `llms-txt-present`, `sitemap-present` and `well-known-ai` return `skip` with the value "Not checked" when [robots.txt keeps us from the file](/reference/robots-txt/#when-a-single-file-is-not-checked), the site [refuses the request](/reference/refused-requests/#when-another-file-is-refused), or the request fails. `well-known-ai` also does when a manifest is over 1 MB, or a [`Crawl-delay`](/reference/robots-txt/#crawl-delay) leaves no time for it.
+- `robots-present` returns `skip` when the site refuses to give us robots.txt with a 4xx status other than 404, 410 or 429.
+- All checks of the page, in Layers 2 and 3, return `skip` when the site [refuses its home page](/reference/refused-requests/#when-the-home-page-is-refused).
 - `sitemap-lastmod` returns `skip` when a sitemap is over 2 MB and the part we read has no date.
-- `waf-detected` returns `skip` when its request fails.
+
+Only HTTP 404 and 410 say that a file does not exist.
 
 Checks that depend on something missing are left out of the report rather than marked `skip`. For example, `schema-type` is only reported when JSON-LD is present.
 
@@ -46,8 +49,9 @@ These results are about a whole scan or a single file. None of them is a score o
 
 | Shown as | Meaning | Report and scores |
 |---|---|---|
-| Not scanned | The site's robots.txt disallows our crawler, or could not be read | A short report with the reason. No checks or scores |
-| Not checked | Shown on a single check: robots.txt kept us from that file, or a `.well-known` file is over its limit | A full report. That check does not count toward the open score |
-| Scan failed | The site could not be reached, took too long, or is over a [limit](/reference/limits/), or something went wrong on our side | No report, stance or scores. The message gives the reason |
+| Not scanned (robots.txt) | The site's [robots.txt](/reference/robots-txt/#when-a-site-is-not-scanned) disallows our crawler, or could not be read | A short report with the reason and the stance. No checks or scores |
+| Not scanned (refused) | The site [refused to give us its home page](/reference/refused-requests/) | A report with the answer we got, the stance, and the checks we could still make. No scores |
+| Not checked | Shown on a single check: we could not look at that file or page | The check does not count toward the open score |
+| Scan failed | The site could not be reached, took too long, is over a [limit](/reference/limits/), or has a [`Crawl-delay`](/reference/robots-txt/#crawl-delay) that is too long for a scan, or something went wrong on our side | No report, stance or scores. The message gives the reason |
 
-See [Our Crawler and robots.txt](/reference/robots-txt/) for when each robots.txt result applies.
+"Not scanned" reports appear in the domain's history, but not in the public list of recent scans, and have no PDF.

@@ -7,13 +7,17 @@ description: Checks whether AI agents can extract meaningful content from the ra
 
 Layer 2 checks whether AI agents can extract meaningful content from the raw HTML without executing JavaScript.
 
+If the site [refuses to give us its home page](/reference/refused-requests/), every check in this layer is `skip` with the value "Not checked", and the report has no scores.
+
 ---
 
 ## `page-returns-content` - Page returns content to plain HTTP GET
 
-**Possible statuses:** `pass` / `warn` / `fail`
+**Possible statuses:** `pass` / `warn` / `fail` / `skip` (the site refused the request)
 
-Fetches the root URL with our [user agent](/reference/robots-txt/#user-agent) and an `Accept` header that prefers HTML. Fails on HTTP errors. A network failure, or a page over a [limit](/reference/limits/), stops the whole scan instead. Warns if 50 or fewer words of body text are found.
+Fetches the root URL with our [user agent](/reference/robots-txt/#user-agent) and an `Accept` header that prefers HTML, or uses the answer we [already have](/reference/url-resolution/#one-request-for-the-home-page). Fails on HTTP 404 or 410. Any other error status is a [refusal](/reference/refused-requests/). A network failure, or a page over a [limit](/reference/limits/), stops the whole scan instead. Warns if 50 or fewer words of body text are found.
+
+A page with so few words that also contains words typical of a bot check, such as "captcha", may not be the real page. We cannot be sure, so it is scored as usual, and the detail of this check mentions the doubt.
 
 **Why it matters:** Most AI crawlers do not execute JavaScript. A page that returns an empty `<div id="root"></div>` to a plain GET is effectively invisible to them, regardless of how rich its client-side content is.
 
