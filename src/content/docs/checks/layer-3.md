@@ -7,6 +7,8 @@ description: Checks for machine-readable metadata that AI systems use for entity
 
 Layer 3 has the highest weight because structured data is the primary signal AI systems use for entity understanding - it converts prose into machine-readable facts.
 
+If the site [refuses to give us its home page](/reference/refused-requests/), the checks in this layer are `skip` with the value "Not checked", and the report has no scores.
+
 ---
 
 ## `json-ld-present` - JSON-LD structured data present

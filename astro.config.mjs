@@ -23,7 +23,6 @@ export default defineConfig({
           items: [
             { label: 'Overview', link: '/scores/overview/' },
             { label: 'Open Score', link: '/scores/open-score/' },
-            { label: 'Blocking Score', link: '/scores/blocking-score/' },
           ],
         },
         {
@@ -40,9 +39,11 @@ export default defineConfig({
           items: [
             { label: 'Check Statuses', link: '/reference/check-statuses/' },
             { label: 'Our Crawler and robots.txt', link: '/reference/robots-txt/' },
+            { label: 'When a Site Refuses Us', link: '/reference/refused-requests/' },
             { label: 'Scan Limits', link: '/reference/limits/' },
             { label: 'URL Resolution', link: '/reference/url-resolution/' },
             { label: 'Execution Order', link: '/reference/execution-order/' },
+            { label: 'Report Data and MCP', link: '/reference/report-data/' },
           ],
         },
       ],
